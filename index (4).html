@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Day: the work ritual for freelancers</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0A1022">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
+<style>
+body{background:#0A1022;color:#E6EEFF;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+.card{background:#121B33;border:1px solid rgba(230,238,255,.1);border-radius:14px;padding:18px}
+.btn{border:1px solid rgba(230,238,255,.2);border-radius:8px;padding:8px 14px;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.on{background:#0F6E9F;border-color:#0F6E9F}
+.in{background:#0A1022;border:1px solid rgba(230,238,255,.15);border-radius:8px;padding:8px;min-width:0;width:100%}
+h2{font-weight:600;font-size:1.05rem;margin-bottom:10px}
+:focus-visible{outline:2px solid #0F6E9F;outline-offset:2px}
+.card{box-shadow:0 12px 32px -20px #000;padding:20px}
+.btn{min-height:40px;transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.25)}.btn:active{transform:scale(.97)}
+body{padding-bottom:110px}
+.blink{animation:blink 4s infinite;transform-origin:center;transform-box:fill-box}@keyframes blink{96%{transform:scaleY(.1)}}
+.tail{animation:tail 3s ease-in-out infinite alternate;transform-origin:78px 72px}@keyframes tail{to{transform:rotate(14deg)}}
+@media(prefers-reduced-motion:reduce){.blink,.tail{animation:none}}
+.card{background:linear-gradient(160deg,#17233F,#101830);border-radius:22px;border-color:rgba(130,190,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -26px #000}
+.btn{border-radius:999px}.on{background:linear-gradient(135deg,#1A8CC9,#0F5F8F);border-color:transparent;box-shadow:0 6px 18px -8px #1A8CC9}
+.in{border-radius:12px;background:#0C1329}.in:focus{border-color:#6FC3E8}
+h2{font-size:1.15rem;letter-spacing:-.01em}
+header{padding:6px 0}textarea{resize:vertical}
+.vf{position:relative;padding:28px 18px}
+.vf>i{position:absolute;width:34px;height:34px;border:0 solid #6FC3E8;pointer-events:none}
+.vf>i:nth-child(1){top:0;left:0;border-width:3px 0 0 3px}.vf>i:nth-child(2){top:0;right:0;border-width:3px 3px 0 0}
+.vf>i:nth-child(3){bottom:0;left:0;border-width:0 0 3px 3px}.vf>i:nth-child(4){bottom:0;right:0;border-width:0 3px 3px 0}
+.rec{color:#FF5A6E;animation:rec 1.4s steps(2) infinite}@keyframes rec{50%{opacity:.2}}
+body{padding-bottom:0}
+@media(prefers-reduced-motion:reduce){.rec{animation:none}}
+.lg-disc{transform-origin:465px 465px;animation:lgd .6s cubic-bezier(.2,1.4,.4,1) both}@keyframes lgd{from{transform:scale(0)}}
+.lg-body{animation:lgb .6s .35s ease-out both}@keyframes lgb{from{opacity:0;transform:translateY(60px)}}
+.lg-arm{transform-origin:264px 308px;animation:lga 1.1s .55s both}@keyframes lga{0%{opacity:0;transform:rotate(-30deg)}25%{opacity:1;transform:rotate(-30deg)}55%{transform:rotate(18deg);animation-timing-function:ease-out}75%{transform:rotate(-6deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.lg-disc,.lg-body,.lg-arm{animation:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState:S,useEffect:E,useRef:R}=React;
+const {motion:m,AnimatePresence:AP,Reorder,useDragControls,MotionConfig}=Motion;
+const html=htm.bind(React.createElement);
+const KEY='rk-studio-day-v1', H=36e5, TAGS=['Shoot','Edit','Admin'];
+const day=(t=Date.now())=>new Date(t).toLocaleDateString('en-CA');
+const clock=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000));return [s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const rest=(d,now,type)=>(d.breaks||[]).filter(b=>!type||b.type===type).reduce((a,b)=>a+(b.e||d.out||now)-b.s,0);
+const worked=(d,now)=>(d.out||now)-d.in-rest(d,now);
+const EMPTY={days:{},tasks:[],tomorrow:[],pings:['','',''],amt:['','',''],due:['','',''],name:'',hours:8,follow:true,upi:'',pitchTarget:5,pitches:{},payments:null,notes:'',layout:[],events:[],sound:true,gid:''};
+const WIDGETS={timer:'Timer',tasks:'Tasks',calendar:'Calendar',pitch:'Pitch counter',week:'Weekly review',notes:'Quick notes',heat:'Streak'};
+const mig=j=>{const s={...EMPTY,...j};if(!s.payments)s.payments=(s.pings||[]).map((t,i)=>({id:'old'+i,t,amt:s.amt?.[i]||'',due:s.due?.[i]||'',got:[]})).filter(x=>x.t||x.amt);
+ s.layout=[...s.layout.filter(w=>WIDGETS[w.id]),...Object.keys(WIDGETS).filter(id=>!s.layout.some(w=>w.id===id)).map(id=>({id,on:true,wide:id==='heat'}))];return s};
+const load=()=>{try{return mig(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{return mig({})}};
+const sum=a=>a.reduce((t,x)=>t+x.a,0), rs=n=>'₹'+n.toLocaleString('en-IN');
+const owedOn=x=>x.done?0:Math.max(0,(+x.amt||0)-sum(x.got));
+
+let ac;
+const ctx=()=>{ac=ac||new AudioContext();ac.resume();return ac};
+function noise(sec,brown){const c=ctx(),b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate),d=b.getChannelData(0);let l=0;
+ for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=(l+.02*w)/1.02;d[i]=brown?l*3.5:w}
+ const s=c.createBufferSource();s.buffer=b;return s}
+function click(){const c=ctx();[0,.055].forEach((at,i)=>{const s=noise(.03),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=i?2200:3800;g.gain.setValueAtTime(.35,c.currentTime+at);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+at+.03);s.connect(f).connect(g).connect(c.destination);s.start(c.currentTime+at)})}
+function ambient(kind){const c=ctx(),s=noise(6,kind==='brown'),f=c.createBiquadFilter(),g=c.createGain();s.loop=true;f.type=kind==='brown'?'lowpass':'highpass';f.frequency.value=kind==='brown'?600:1200;g.gain.value=kind==='brown'?.18:.05;s.connect(f).connect(g).connect(c.destination);s.start();return ()=>s.stop()}
+
+const Ic=({n})=>html`<span aria-hidden="true" ref=${el=>el&&el.replaceChildren(lucide.createElement(lucide[n]))} style=${{display:'inline-flex'}}></span>`;
+
+function Task({t,up,del,spot}){const c=useDragControls();
+ return html`<${Reorder.Item} value=${t} dragListener=${false} dragControls=${c} className="flex items-center gap-2 py-2 border-b border-white/5">
+ <button aria-label="Drag to reorder" className="cursor-grab opacity-40 touch-none" onPointerDown=${e=>c.start(e)}><${Ic} n="GripVertical"/></button>
+ <input type="checkbox" aria-label=${t.t} className="w-5 h-5 accent-[#0F6E9F]" checked=${t.done} onChange=${()=>up({done:!t.done,doneOn:!t.done?day():null})}/>
+ <span className=${'flex-1 min-w-0 break-words '+(t.done?'line-through opacity-40':'')}>${t.t}<small className="block opacity-50">${t.tag}${t.carried?', Carried Over':''}</small></span>
+ <button aria-label="Spotlight" onClick=${spot}><${Ic} n="Focus"/></button>
+ <button aria-label="Delete" className="opacity-40" onClick=${del}><${Ic} n="X"/></button><//>`}
+
+function Adder({add,label}){const [t,setT]=S(''),[tag,setTag]=S('Shoot');
+ const go=()=>{if(t.trim()){add({id:uid(),t:t.trim(),tag,done:false,on:day()});setT('')}};
+ return html`<div className="flex gap-2 mt-3"><input className="in" placeholder=${label} value=${t} onChange=${e=>setT(e.target.value)} onKeyDown=${e=>e.key==='Enter'&&go()}/>
+ <select aria-label="Category" className="in !w-24" value=${tag} onChange=${e=>setTag(e.target.value)}>${TAGS.map(x=>html`<option key=${x}>${x}</option>`)}</select>
+ <button aria-label="Add task" className="btn on" onClick=${go}><${Ic} n="Plus"/></button></div>`}
+
+const stamp=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,'');
+const toGoogle=e=>window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(e.title)+'&dates='+stamp(e.start)+'/'+stamp(e.start+H),'_blank','noopener');
+const toApple=e=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Studio Day//EN','BEGIN:VEVENT','UID:'+e.id+'@studioday','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.start+H),'SUMMARY:'+e.title.replace(/([\\,;])/g,'\\$1'),'END:VEVENT','END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}));a.download='event.ics';a.click()};
+
+function Calendar({s,set}){const [t,setT]=S(''),[w,setW]=S(''),[g,setG]=S([]),[msg,setMsg]=S('');
+ const add=list=>set(p=>({...p,events:[...p.events,...list.filter(n=>!p.events.some(o=>o.title===n.title&&o.start===n.start))]}));
+ const ics=async f=>{if(!f)return;const txt=(await f.text()).replace(/\r?\n[ \t]/g,'');const list=txt.split('BEGIN:VEVENT').slice(1).map(v=>{const n=v.match(/SUMMARY[^:]*:(.*)/),d=v.match(/DTSTART[^:]*:(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d\d(Z)?)?/);if(!d)return null;const [,y,mo,da,h=0,mi=0,z]=d;const a=[+y,mo-1,+da,+h,+mi];return {id:uid(),title:n?n[1].trim():'Untitled',start:z?Date.UTC(...a):new Date(...a).getTime()}}).filter(Boolean);add(list);setMsg(list.length+' events imported')};
+ const google=()=>{const run=()=>google_.accounts.oauth2.initTokenClient({client_id:s.gid,scope:'https://www.googleapis.com/auth/calendar.readonly',callback:async r=>{try{const a=new Date();a.setHours(0,0,0,0);const q=new URLSearchParams({singleEvents:true,orderBy:'startTime',timeMin:a.toISOString(),timeMax:new Date(+a+48*H).toISOString()});const res=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{headers:{Authorization:'Bearer '+r.access_token}});if(!res.ok)throw Error(res.status);const j=await res.json();setG(j.items.map(e=>({id:e.id,title:e.summary||'Busy',start:+new Date(e.start.dateTime||e.start.date+'T00:00')})));setMsg('Google Calendar synced')}catch(e){setMsg('Google sync failed: '+e.message)}}}).requestAccessToken();
+  var google_;if(window.google){google_=window.google;run()}else{const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.onload=()=>{google_=window.google;setMsg('Ready. Click Sync again.')};x.onerror=()=>setMsg('Could not load Google sign-in');document.head.append(x)}};
+ return html`<section className="card"><h2>Calendar</h2><div className="grid grid-cols-2 gap-3">${['Today','Tomorrow'].map((n,i)=>{const d=new Date();d.setDate(d.getDate()+i);const list=[...s.events,...g].filter(e=>day(e.start)===day(d)).sort((a,b)=>a.start-b.start);
+  return html`<div key=${n}><b className="text-[#6FC3E8]">${n}</b>${list.length?list.map(e=>html`<div key=${e.id} className="mt-2 text-sm border-l-2 border-[#0F6E9F] pl-2 break-words">${clock(e.start)} ${e.title} ${s.events.includes(e)&&html`<button aria-label="Remove event" onClick=${()=>set(p=>({...p,events:p.events.filter(x=>x.id!==e.id)}))}>×</button>`}${s.events.includes(e)&&html`<div className="flex gap-2 text-xs underline opacity-70"><button onClick=${()=>toGoogle(e)}>Add to Google</button><button onClick=${()=>toApple(e)}>Add to Apple</button></div>`}</div>`):html`<p className="text-sm opacity-40 mt-2">Nothing booked</p>`}</div>`})}</div>
+ <div className="grid gap-2 mt-4"><input className="in" placeholder="Event name" value=${t} onChange=${e=>setT(e.target.value)}/><div className="flex gap-2"><input aria-label="Event time" type="datetime-local" className="in" value=${w} onChange=${e=>setW(e.target.value)}/><button className="btn" onClick=${()=>{if(t&&w){add([{id:uid(),title:t,start:+new Date(w)}]);setT('')}}}>Add</button></div>
+ <button className="btn on" onClick=${()=>s.gid?google():setMsg('Add your Google Client ID in the settings below first.')}>Connect Google Calendar</button>
+ <label className="text-sm opacity-70">Apple Calendar: import its .ics file <input type="file" accept=".ics" onChange=${e=>{ics(e.target.files[0]);e.target.value=''}}/></label>
+ <details><summary className="text-sm opacity-70">Google Calendar settings</summary><div className="flex gap-2 mt-2"><input className="in" placeholder="OAuth Client ID" value=${s.gid} onChange=${e=>set(p=>({...p,gid:e.target.value.trim()}))}/><button className="btn" disabled=${!s.gid} onClick=${google}>Sync</button></div></details><small role="status">${msg}</small></div></section>`}
+
+function Heat({days}){const end=new Date();end.setHours(12,0,0,0);const start=new Date(end);start.setDate(end.getDate()-end.getDay()-175);
+ const cells=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))cells.push(day(d));
+ let streak=0;const d=new Date(end);if(!days[day(d)]?.out)d.setDate(d.getDate()-1);
+ for(;;d.setDate(d.getDate()-1)){if(days[day(d)]?.out)streak++;else if(d.getDay()!==0)break;if(d<start)break}
+ return html`<section className="card"><h2>${streak}-day streak <small className="opacity-50 font-normal">Sundays off don’t break it</small></h2><div className="overflow-x-auto"><div className="grid grid-flow-col grid-rows-7 gap-1 w-max">${cells.map(k=>{const x=days[k],h=x?.out?worked(x)/H:0;return html`<i key=${k} title=${k+': '+h.toFixed(1)+' h'} className="w-3 h-3 rounded-sm" style=${{background:h?`rgba(56,170,220,${Math.min(1,.25+h/10)})`:'rgba(230,238,255,.07)'}}></i>`})}</div></div></section>`}
+
+function Logo(){const [k,setK]=S(0);
+ return html`<button type="button" aria-label="Replay logo" className="block mx-auto mb-4" onClick=${()=>setK(k+1)}><svg key=${k} width="168" height="168" viewBox="0 0 930 930">
+ <circle className="lg-disc" cx="465" cy="465" r="462" fill="#096192"/>
+ <path className="lg-body" fill="#fff" fillRule="evenodd" d="M264 308 264.5 352.5 562 352.5 574 356.5 577 359.5 580 368.5 580 505 577 513.5 568 520 352.5 521 351 453 264 453.5 264 728.5 267 747.5 275 763 285 772.5 292 776.5 314 782.5 612.5 782.5 629 778.5 643 770.5 653.5 758.5 660.5 737 661 622 574.5 622 574 724 571 731 562.5 737 368.5 738 357.5 734 353.5 728.5 351.5 721.5 351 567.5 352 565.5 617 565.5 635 561.5 648 554.5 656 547 662 537 667 516 667 367.5 665.5 360.5 661 353 702.5 352.5 702.5 308Z"/>
+ <path className="lg-arm" fill="#fff" fillRule="evenodd" d="M371.5 257 387 301 369 307.5 345.5 307.5 332 271ZM471.5 222.5 488 266 448 280 432.5 236ZM572.5 188 588 232.5 548.5 246 533 202ZM673 153.5 689 198 650 211.5 645.5 203 634 167ZM703 203.5 681.5 143 679 139.5 265 281.5 264 307.5 405.5 307.5 407 305.5 701.5 205.5Z"/></svg></button>`}
+
+function Cat({asleep,name,done,half,pitched,goal,sound}){
+ const [eye,setEye]=S([0,0]),[shot,setShot]=S(null);const prev=R({done,half,pitched,goal});
+ const home=()=>[innerWidth-116,innerHeight-116];
+ const x=Motion.useMotionValue(home()[0]),y=Motion.useMotionValue(home()[1]);
+ const sx=Motion.useSpring(x,{stiffness:90,damping:18}),sy=Motion.useSpring(y,{stiffness:90,damping:18});
+ const snap=label=>{setShot({label,id:Date.now(),at:clock(Date.now())});if(sound)setTimeout(click,900)};
+ E(()=>{const park=()=>{const [a,b]=home();x.set(a);y.set(b)};
+  const f=e=>{const l=Math.hypot(e.clientX-sx.get()-45,e.clientY-sy.get()-35)||1;setEye([(e.clientX-sx.get()-45)/l*3,(e.clientY-sy.get()-35)/l*3]);
+   };
+  park();addEventListener('pointermove',f);addEventListener('resize',park);return ()=>{removeEventListener('pointermove',f);removeEventListener('resize',park)}},[]);
+ E(()=>{const o=prev.current;prev.current={done,half,pitched,goal};
+  if(goal&&!o.goal)snap('Daily target reached!');else if(pitched&&!o.pitched)snap('Pitch target smashed!');else if(done>o.done)snap('Task finished!');else if(half>o.half)snap(half*30+' minutes straight!')},[done,half,pitched,goal]);
+ E(()=>{if(!shot)return;const t=setTimeout(()=>setShot(null),4500);return ()=>clearTimeout(t)},[shot]);
+ const art=html`<svg width="100%" viewBox="0 0 100 95">
+ <path className="tail" d="M74 80q22 0 16-26" fill="none" stroke="#E6EEFF" strokeWidth="8" strokeLinecap="round"/>
+ <ellipse cx="50" cy="73" rx="28" ry="20" fill="#E6EEFF"/><g transform=${asleep?'':`translate(${eye[0]} ${eye[1]/2}) rotate(${eye[0]*3} 50 58)`}><path d="M26 36L27 8l17 14h12L73 8l1 28z" fill="#E6EEFF"/><path d="M30 26V15l9 8zM70 26V15l-9 8z" fill="#F4A9B8"/><circle cx="50" cy="40" r="24" fill="#E6EEFF"/>
+ ${asleep?html`<path d="M36 39q5 5 10 0M54 39q5 5 10 0" fill="none" stroke="#0A1022" strokeWidth="2.5"/>`:html`<g><circle cx="40" cy="38" r="6.5" fill="#fff" stroke="#0A1022"/><circle cx="60" cy="38" r="6.5" fill="#fff" stroke="#0A1022"/><circle cx=${40+eye[0]} cy=${38+eye[1]} r="3.5" fill="#0A1022"/><circle cx=${60+eye[0]} cy=${38+eye[1]} r="3.5" fill="#0A1022"/></g>`}
+ <path d="M47 47h6l-3 4z" fill="#F4A9B8"/><path d="M33 49l-14-2M33 53l-13 3M67 49l14-2M67 53l13 3" stroke="#9FB2D8"/>
+ </g><path d="M36 60q14 10 28 0" fill="none" stroke="#1A8CC9" strokeWidth="2"/><rect x="37" y="68" width="26" height="17" rx="4" fill="#0A1022"/><rect x="42" y="64" width="9" height="6" fill="#0A1022"/><circle cx="50" cy="76.5" r="5.5" fill="#1A8CC9" stroke="#6FC3E8" strokeWidth="1.5"/>
+ <ellipse cx="36" cy="79" rx="6" ry="4.5" fill="#fff"/><ellipse cx="64" cy="79" rx="6" ry="4.5" fill="#fff"/></svg>`;
+ const stand=html`<svg width="100%" viewBox="0 0 100 140">
+ <path className="tail" d="M70 112q26-2 20-34" fill="none" stroke="#E6EEFF" strokeWidth="8" strokeLinecap="round"/>
+ <path d="M40 104v30M60 104v30" stroke="#E6EEFF" strokeWidth="12" strokeLinecap="round"/><ellipse cx="50" cy="88" rx="21" ry="30" fill="#E6EEFF"/>
+ <path d="M26 36L27 8l17 14h12L73 8l1 28z" fill="#E6EEFF"/><path d="M30 26V15l9 8zM70 26V15l-9 8z" fill="#F4A9B8"/><circle cx="50" cy="40" r="24" fill="#E6EEFF"/>
+ <circle cx="62" cy="36" r="3.5" fill="#0A1022"/>
+ <${m.g} initial=${{y:36}} animate=${{y:[36,0,0,3,0]}} transition=${{duration:1.4,times:[0,.35,.62,.68,.8]}}>
+  <path d="M31 80Q14 68 29 52M69 80Q86 68 71 52" fill="none" stroke="#E6EEFF" strokeWidth="10" strokeLinecap="round"/>
+  <rect x="34" y="31" width="10" height="8" rx="2" fill="#6FC3E8"/><rect x="27" y="36" width="46" height="28" rx="6" fill="#0A1022" stroke="#6FC3E8"/><circle cx="42" cy="50" r="10" fill="#1A8CC9" stroke="#E6EEFF" strokeWidth="2"/><circle cx="39" cy="47" r="3" fill="#fff"/>
+  <ellipse cx="28" cy="54" rx="6" ry="7" fill="#fff"/><ellipse cx="72" cy="54" rx="6" ry="7" fill="#fff"/>
+ <//>
+ <${m.circle} cx="39" cy="35" r="26" fill="#fff" initial=${{opacity:0,scale:.2}} animate=${{opacity:[0,1,0],scale:[.2,1.8,2.4]}} transition=${{delay:.9,duration:.5}}/></svg>`;
+ return html`<div className="fixed right-2 bottom-1 z-[35] flex flex-col items-end pointer-events-none">
+ ${shot&&html`<${m.div} key=${'p'+shot.id} role="status" initial=${{y:60,scale:.2,opacity:0,rotate:0}} animate=${{y:0,scale:1,opacity:1,rotate:-5}} transition=${{delay:1.2,type:'spring'}} className="bg-white text-[#0A1022] p-2 pb-3 mr-3 shadow-2xl w-44 text-center origin-bottom-right">
+  <div className="h-20 grid place-content-center bg-[#0F5F8F] text-white"><b className="text-2xl">★ ${name}</b></div><p className="font-semibold text-sm mt-1">${shot.label}</p><small>Captured at ${shot.at}</small><//>`}
+ ${asleep&&!shot&&html`<p>z Z z</p>`}
+ <button aria-label="Ask the cat for a photo" className="w-28 pointer-events-auto" onClick=${()=>snap('Just because, '+name+'.')}>${shot?html`<${m.div} key=${shot.id} initial=${{scaleY:.7}} animate=${{scaleY:1}} transition=${{type:'spring',stiffness:220,damping:10}} style=${{originY:1}}>${stand}<//>`:art}</button></div>`}
+
+function App(){
+ const [s,set]=S(load),[now,setNow]=S(Date.now()),[spot,setSpot]=S(null),[drawer,setDrawer]=S(false),[menu,setMenu]=S(false),[amb,setAmb]=S(null),[fix,setFix]=S('18:00'),[err,setErr]=S('');
+ E(()=>{const i=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(i)},[]);
+ E(()=>{try{localStorage.setItem(KEY,JSON.stringify(s));setErr('')}catch{setErr('Not saving: browser storage is blocked here. Deploy it or export a backup.')}},[s]);
+ const today=day(now);
+ const openKey=Object.keys(s.days).sort().reverse().find(k=>!s.days[k].out);
+ const stale=openKey&&openKey!==today&&now-s.days[openKey].in>16*H;
+ const key=openKey&&!stale?openKey:today, d=s.days[key];
+ const lunch=d&&!d.out&&d.breaks.find(b=>!b.e&&b.type==='lunch');
+ E(()=>{if(lunch&&amb)return ambient(amb)},[!!lunch,amb]);
+ const snd=()=>s.sound&&click();
+ const setDay=(k,v)=>set(p=>({...p,days:{...p.days,[k]:{...p.days[k],...v}}}));
+ const upTask=(id,v)=>{if('done' in v)snd();set(p=>({...p,tasks:p.tasks.map(t=>t.id===id?{...t,...v}:t)}))};
+ const clockIn=()=>{snd();set(p=>{if(p.days[today])return p;const queued=p.tomorrow;
+  return {...p,days:{...p.days,[today]:{in:Date.now(),out:null,breaks:[]}},tasks:[...p.tasks.filter(t=>!t.done).map(t=>({...t,carried:true})),...queued],tomorrow:[]}})};
+ const toggleLunch=()=>{snd();setDay(key,{breaks:lunch?d.breaks.map(b=>b===lunch?{...b,e:Date.now()}:b):[...d.breaks,{s:Date.now(),e:null,type:'lunch'}]})};
+ const logOut=()=>{snd();setSpot(null);setDay(key,{out:Date.now(),done:s.tasks.filter(t=>t.done).map(t=>t.t)})};
+ const reopen=()=>{snd();setDay(key,{out:null,breaks:[...d.breaks,{s:d.out,e:Date.now(),type:'off'}]})};
+ const closeStale=()=>{const x=s.days[openKey];let out=+new Date(openKey+'T'+fix);if(out<=x.in)out+=24*H;if(isNaN(out)||out>now)return setErr('Pick a finish time before now.');snd();setDay(openKey,{out,breaks:x.breaks.map(b=>({...b,s:Math.min(b.s,out),e:Math.min(b.e||out,out)}))})};
+ const save=(name,text)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()};
+ const csv=()=>save('studio-days.csv','date,login,logout,focused_hours,lunch_minutes\n'+Object.entries(s.days).sort().map(([k,x])=>[k,clock(x.in),x.out?clock(x.out):'',(worked(x,now)/H).toFixed(2),Math.round(rest(x,now,'lunch')/6e4)].join()).join('\n'));
+ const restore=async f=>{try{const j=JSON.parse(await f.text());if(!j.days||!j.tasks)throw 0;set(mig(j))}catch{setErr('That file is not a Studio Day backup.')}};
+ const hr=new Date(now).getHours();
+ const hue=hr<5||hr>=20?'#1E2A80':hr<11?'#3B9BD6':hr<17?'#0F6E9F':'#5B4BD6';
+ const glow={background:`radial-gradient(60% 50% at 50% 20%,${lunch?'#1597A8':hue}66,transparent)`,transition:'background 2s'};
+ const date=new Date(now).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+ const time=new Date(now).toLocaleTimeString('en-IN');
+ const pending=s.tasks.filter(t=>!t.done).length+s.tomorrow.length;
+ const work=d?worked(d,now):0, C=2*Math.PI*90;
+
+ const change=(i,v)=>set(p=>({...p,layout:p.layout.map((w,j)=>j===i?{...w,...v}:w)}));
+ const move=(i,n)=>set(p=>{const l=[...p.layout],j=i+n;if(j<0||j>=l.length)return p;[l[i],l[j]]=[l[j],l[i]];return {...p,layout:l}});
+ let view;
+ if(!s.name||s.editing)view=html`<form className="card max-w-sm mx-auto mt-10 grid gap-3 text-center" onSubmit=${e=>{e.preventDefault();const f=new FormData(e.target),n=f.get('n').trim();if(n)set(p=>({...p,name:n,hours:Math.min(16,Math.max(1,+f.get('h')||8)),pitchTarget:Math.max(1,+f.get('pt')||5),editing:false}))}}><${Logo}/><h1 className="text-2xl font-semibold">Welcome to Studio Day</h1><p className="opacity-70">Clock in, finish the work, find the next client.</p><input name="n" required className="in" placeholder="Your first name" defaultValue=${s.name}/><label className="text-sm opacity-70">Daily focus target (hours)<input name="h" type="number" min="1" max="16" className="in" defaultValue=${s.hours}/></label><label className="text-sm opacity-70">Daily pitch target<input name="pt" type="number" min="1" className="in" defaultValue=${s.pitchTarget}/></label><button className="btn on">Save</button></form>`;
+ else if(stale)view=html`<div className="card max-w-md mx-auto mt-20"><h2>You didn’t close ${openKey}</h2><p className="mb-3">You logged in at ${clock(s.days[openKey].in)}. When did you finish?</p><div className="flex gap-2"><input type="time" aria-label="Finish time" className="in" value=${fix} onChange=${e=>setFix(e.target.value)}/><button className="btn on" onClick=${closeStale}>Close day</button></div></div>`;
+ else if(!d)view=html`<div className="max-w-sm mx-auto text-center pt-6">
+  <${Logo}/>
+  <p className="text-6xl font-extrabold">${time}</p><p className="opacity-60">${date}</p>
+  <h1 className="text-3xl font-semibold mt-12">Hey ${s.name}, ready for today?</h1><p className="mt-2 opacity-70">${pending} unfinished or queued tasks waiting</p>
+  <div className="relative mt-8 h-16 w-72 mx-auto card !p-1 !rounded-full"><span className="absolute inset-0 grid place-items-center opacity-60 pl-10">Slide to clock in</span>
+  <${m.div} drag="x" dragConstraints=${{left:0,right:222}} dragElastic=${0} dragSnapToOrigin onDragEnd=${(e,i)=>i.offset.x>180&&clockIn()} className="relative w-14 h-14 rounded-full on grid place-items-center cursor-grab touch-none shadow-[0_0_30px_#0F6E9F]"><${Ic} n="Power"/><//></div>
+  <button className="btn on mt-5" onClick=${clockIn}>Yes, Log In</button></div>`;
+ else if(d.out)view=html`<div className="grid md:grid-cols-2 gap-4">
+  <${m.article} initial=${{x:-60,opacity:0}} animate=${{x:0,opacity:1}} transition=${{type:'spring'}} className="p-6 bg-[#E6EEFF] text-[#0A1022] rounded-sm">
+   <h1 className="text-2xl font-extrabold">Daily Studio Wrap Sheet</h1><p>${key}</p>
+   ${[['Logged in',clock(d.in)],['Logged out',clock(d.out)],['Lunch',dur(rest(d,now,'lunch'))],['Net focused',dur(work)]].map(([a,b])=>html`<div key=${a} className="flex justify-between border-b border-dashed border-black/30 py-2"><span>${a}</span><b>${b}</b></div>`)}
+   <p className="mt-3 font-semibold">Finished (${(d.done||[]).length})</p>${(d.done||[]).map((x,i)=>html`<p key=${i}>${x}</p>`)}
+   <p className="mt-6 text-lg">Good work ${s.name}, let’s meet tomorrow.</p><button className="btn !border-black/40 mt-3" onClick=${reopen}>Reopen today</button><//>
+  <div className="grid gap-4 content-start"><section className="card"><h2>Plan Tomorrow’s To-Do List</h2>${s.tomorrow.map(t=>html`<div key=${t.id} className="flex justify-between py-1"><span>${t.t} <small className="opacity-50">${t.tag}</small></span><button aria-label="Remove" onClick=${()=>set(p=>({...p,tomorrow:p.tomorrow.filter(x=>x.id!==t.id)}))}>×</button></div>`)}<${Adder} label="Queue for tomorrow" add=${t=>set(p=>({...p,tomorrow:[...p.tomorrow,t]}))}/></section><${Heat} days=${s.days}/></div></div>`;
+ else{
+  const week=[0,1,2,3,4,5,6].map(i=>day(now-i*864e5));
+  const hrs=week.reduce((t,k)=>t+(s.days[k]?worked(s.days[k],now):0),0)/H, sent=week.reduce((t,k)=>t+(s.pitches[k]||0),0);
+  const count=s.pitches[today]||0, bump=n=>{snd();set(p=>({...p,pitches:{...p.pitches,[today]:Math.max(0,(p.pitches[today]||0)+n)}}))};
+  const W={timer:html`<section className="card text-center"><div className="relative w-64 h-64 mx-auto"><svg viewBox="0 0 200 200" className="-rotate-90" role="img" aria-label="Progress to daily target"><circle cx="100" cy="100" r="90" fill="none" stroke="#E6EEFF14" strokeWidth="8"/><circle cx="100" cy="100" r="90" fill="none" stroke="#0F6E9F" strokeWidth="8" strokeLinecap="round" strokeDasharray=${C} strokeDashoffset=${C*(1-Math.min(1,work/(s.hours*H)))} style=${{filter:'drop-shadow(0 0 6px #0F6E9F)'}}/></svg><div className="absolute inset-0 grid place-content-center"><b className="text-4xl">${dur(work)}</b><span className="opacity-60">of ${s.hours} hours</span></div></div><p className="my-3">In at ${clock(d.in)}. Now ${time}</p><div className="flex gap-2 justify-center flex-wrap"><button className="btn" onClick=${toggleLunch}><${Ic} n="Coffee"/>Take Lunch Break</button><button className="btn on" onClick=${logOut}><${Ic} n="LogOut"/>Log Out for the Day</button></div></section>`,
+  tasks:html`<section className="card"><h2>Today’s To-Do List</h2><${Reorder.Group} axis="y" values=${s.tasks} onReorder=${tasks=>set(p=>({...p,tasks}))}>${s.tasks.map(t=>html`<${Task} key=${t.id} t=${t} up=${v=>upTask(t.id,v)} del=${()=>set(p=>({...p,tasks:p.tasks.filter(x=>x.id!==t.id)}))} spot=${()=>setSpot(t.id)}/>`)}<//>${!s.tasks.length&&html`<p className="opacity-50">Add the one task that gets you paid first.</p>`}<${Adder} label="New task" add=${t=>set(p=>({...p,tasks:[...p.tasks,t]}))}/></section>`,
+  calendar:html`<${Calendar} s=${s} set=${set}/>`, heat:html`<${Heat} days=${s.days}/>`,
+  pitch:html`<section className="card text-center"><h2>Pitches today</h2><p className="text-5xl font-extrabold">${count}<span className="text-xl opacity-50"> / ${s.pitchTarget}</span></p><p className="my-2 opacity-60">${sent} in the last 7 days</p><div className="flex gap-2 justify-center"><button className="btn" aria-label="Remove one" onClick=${()=>bump(-1)}>−1</button><button className="btn on" onClick=${()=>bump(1)}>I sent one</button></div></section>`,
+  week:html`<section className="card"><h2>Last 7 days</h2>${[['Focused hours',hrs.toFixed(1)],['Pitches sent',sent]].map(([k,v])=>html`<div key=${k} className="flex justify-between py-2 border-b border-white/10"><span>${k}</span><b>${v}</b></div>`)}</section>`,
+  notes:html`<section className="card"><h2>Quick notes</h2><textarea className="in h-32" aria-label="Quick notes" value=${s.notes} onChange=${e=>{const v=e.target.value;set(p=>({...p,notes:v}))}}></textarea></section>`};
+  const task=s.tasks.find(t=>!t.done);
+  const next=count<s.pitchTarget?['Send a pitch',(s.pitchTarget-count)+' left to reach today’s target.']:task?[task.t,'Your next open task.']:['You’re clear','Add tomorrow’s work or close the day.'];
+  const hi=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
+  const hero=html`<section className="card mb-4 !bg-none !bg-[#0F5F8F]"><p className="opacity-80">${hi}, ${s.name}. ${date}</p>
+  <div className="flex flex-wrap justify-between items-end gap-3 mt-2"><div className="min-w-0"><small className="opacity-70">Do this next</small><h1 className="text-2xl md:text-3xl font-extrabold break-words">${next[0]}</h1><p className="opacity-80">${next[1]}</p></div>
+  ${count<s.pitchTarget?html`<button className="btn !bg-[#E6EEFF] text-[#0A1022] font-semibold" onClick=${()=>bump(1)}>I sent one</button>`:task?html`<button className="btn !bg-[#E6EEFF] text-[#0A1022] font-semibold" onClick=${()=>setSpot(task.id)}>Focus on it</button>`:null}</div>
+  <div className="grid grid-cols-2 gap-2 mt-4 text-center">${[['Tasks left',s.tasks.filter(t=>!t.done).length],['Pitches',count+'/'+s.pitchTarget]].map(([k,v])=>html`<div key=${k} className="rounded-2xl bg-black/20 p-2 min-w-0"><b className="text-xl break-words">${v}</b><small className="block opacity-70">${k}</small></div>`)}</div></section>`;
+  view=html`<div>
+  ${hero}
+  <div className="grid md:grid-cols-2 gap-4 items-start">${s.layout.filter(w=>w.on).map(w=>html`<${m.div} layout key=${w.id} initial=${{opacity:0,y:20}} animate=${{opacity:1,y:0}} className=${'min-w-0 '+(w.wide?'md:col-span-2':'')}>${W[w.id]}<//>`)}</div></div>`}
+
+ const sp=s.tasks.find(t=>t.id===spot);
+ return html`<${MotionConfig} reducedMotion="user"><div className="min-h-screen" style=${glow}><div className="max-w-5xl mx-auto p-4 pb-32 min-h-screen flex flex-col">
+ <header className="relative flex justify-between items-center mb-4"><b>${s.name?s.name+'’s ':''}Studio Day</b>
+ <button className="btn" aria-label="Menu" aria-expanded=${menu} onClick=${()=>setMenu(!menu)}><${Ic} n=${menu?'X':'Menu'}/></button>
+ ${menu&&html`<nav className="card absolute right-0 top-full mt-2 z-[36] w-80 max-w-full max-h-[70vh] overflow-y-auto grid gap-2">
+ <button className="btn" onClick=${()=>{set(p=>({...p,sound:!p.sound}));if(!s.sound)click()}}><${Ic} n=${s.sound?'Volume2':'VolumeX'}/>Sound ${s.sound?'on':'off'}</button>
+ <button className="btn" onClick=${()=>{setMenu(false);set(p=>({...p,editing:true}))}}><${Ic} n="Settings"/>Settings</button>
+ <button className="btn" onClick=${()=>{setMenu(false);setDrawer(true)}}><${Ic} n="History"/>History & backup</button>
+ <h2 className="mt-2 !mb-0">Customise your screen</h2>
+ ${s.layout.map((w,i)=>html`<div key=${w.id} className="flex gap-1 items-center text-sm"><span className="flex-1">${WIDGETS[w.id]}</span><button className="btn !px-2" aria-label="Move up" onClick=${()=>move(i,-1)}>↑</button><button className="btn !px-2" aria-label="Move down" onClick=${()=>move(i,1)}>↓</button><button className="btn !px-2 w-12" onClick=${()=>change(i,{wide:!w.wide})}>${w.wide?'Full':'Half'}</button><button className=${'btn !px-2 w-16 '+(w.on?'on':'')} disabled=${w.id==='timer'} onClick=${()=>change(i,{on:!w.on})}>${w.on?'Shown':'Hidden'}</button></div>`)}</nav>`}</header>
+ ${err&&html`<p role="alert" className="card mb-3">${err}</p>`}<div className="my-auto w-full"><div className="vf"><i></i><i></i><i></i><i></i>
+ <p className="text-center text-sm tracking-widest mb-4 opacity-80">${!d?'○ STANDBY':d.out?'■ THAT’S A WRAP':lunch?'❚❚ PAUSED':html`<span><b className="rec">●</b> REC ${dur(work)}</span>`}</p>${view}</div></div></div>
+ <${Cat} asleep=${!!(lunch||d?.out)} name=${s.name||'friend'} done=${s.tasks.filter(t=>t.done).length} half=${d&&!d.out&&!lunch?Math.floor((now-Math.max(d.in,...d.breaks.map(b=>b.e||0)))/18e5):0} pitched=${(s.pitches[today]||0)>=s.pitchTarget} goal=${!!d&&worked(d,now)>=s.hours*H} sound=${s.sound}/>
+ <${AP}>
+ ${lunch&&html`<${m.div} key="l" initial=${{opacity:0,borderRadius:'50%',scale:.6}} animate=${{opacity:1,borderRadius:'0%',scale:1}} exit=${{opacity:0}} className="fixed inset-0 z-30 grid place-content-center text-center gap-4 bg-[#08243A]"><h1 className="text-3xl font-semibold">On Break — Recharging</h1><${m.p} animate=${{opacity:[.5,1,.5]}} transition=${{duration:6,repeat:Infinity}} className="text-6xl">${dur(now-lunch.s)}<//><div className="flex gap-2 justify-center">${[[null,'Silent'],['brown','Brown noise'],['rain','Rain']].map(([v,n])=>html`<button key=${n} className=${'btn '+(amb===v?'on':'')} onClick=${()=>setAmb(v)}>${n}</button>`)}</div><button className="btn on" onClick=${toggleLunch}>Back to Work</button><//>`}
+ ${sp&&html`<${m.div} key="s" initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}} className="fixed inset-0 z-20 bg-black/95 grid place-content-center text-center p-6 gap-5"><h1 className="text-4xl font-extrabold">${sp.t}</h1><p>${sp.tag}. ${dur(work)} focused today</p><div className="flex gap-2 justify-center"><button className="btn on" onClick=${()=>{upTask(sp.id,{done:true,doneOn:today});setSpot(null)}}>Done</button><button className="btn" onClick=${()=>setSpot(null)}>Close</button></div><//>`}
+ ${drawer&&html`<${m.aside} key="h" initial=${{x:'100%'}} animate=${{x:0}} exit=${{x:'100%'}} className="fixed inset-y-0 right-0 z-40 w-80 max-w-full card overflow-y-auto"><div className="flex justify-between"><h2>History & JSON/CSV Backup</h2><button aria-label="Close" onClick=${()=>setDrawer(false)}>×</button></div><div className="flex gap-2 mb-3"><button className="btn" onClick=${()=>save('studio-backup.json',JSON.stringify(s))}>JSON</button><button className="btn" onClick=${csv}>CSV</button></div><label className="text-sm">Restore JSON (replaces current data) <input type="file" accept=".json" onChange=${e=>{e.target.files[0]&&restore(e.target.files[0]);e.target.value=''}}/></label>${Object.entries(s.days).sort().reverse().map(([k,x])=>html`<div key=${k} className="flex justify-between py-2 border-b border-white/10"><span>${k}</span><b>${dur(worked(x,now))}</b></div>`)}<//>`}
+ <//></div><//>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistration().then(r=>r&&r.scope===new URL('./',location.href).href&&r.unregister());window.caches&&caches.delete('studio-day-v1')}</script>
+</body>
+</html>
